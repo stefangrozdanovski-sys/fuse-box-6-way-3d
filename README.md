@@ -10,7 +10,9 @@ A 3D-printable box for six standard ATO/ATC blade fuses in a row. One shared 12 
 
 **Rating: 12 V DC, 10 A maximum in total. Not for mains voltage.**
 
-![Fuse box with six fuses fitted](images/01-box-with-fuses.jpg)
+![Fuse box installed, lid off](images/02-installed-open.jpg)
+
+*Installed, lid off*
 
 ## Size
 
@@ -72,7 +74,7 @@ Both kinds of PLA soften in heat, so use this build only indoors and at light lo
 
 | | |
 |---|---|
-| ![Open box installed](images/02-installed-open.jpg) Installed, lid off | ![Closed box installed](images/03-installed-closed.jpg) Installed, PETG lid on |
+| ![Fuse box with six fuses fitted](images/01-box-with-fuses.jpg) Six fuses fitted, before installing | ![Closed box installed](images/03-installed-closed.jpg) Installed, PETG lid on |
 | ![Base](images/04-base-hard-pla.jpg) Base, hard PLA | ![Deck in the base](images/05-deck-in-base.jpg) Deck with terminals, screwed into the base |
 | ![Deck and bracket](images/06-deck-and-bracket-flex-pla.jpg) Deck and bracket, painted flex PLA | ![First lid](images/07-first-lid-flex-pla.jpg) First lid, painted flex PLA, too short |
 | ![Final lid](images/08-final-lid-petg.jpg) Final lid, PETG, lightly sanded | ![Final lid from the side](images/09-final-lid-petg-side.jpg) Final lid from the side |
