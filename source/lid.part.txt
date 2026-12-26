@@ -1,0 +1,55 @@
+partdown 2
+part "Lid" {
+  use base = part("base.part")
+  made by print(walls: 4, infill: 40)
+  or made by print, material "ABS"
+  or made by print, material "PLA", warning "PLA softens near 55 °C, so not for a vehicle or a warm place"
+  material "PETG"
+  color "#e07a2f"
+
+  param room: length = 14 in 7.5..20 "Height above the rim for the fuses"
+  param thick: length = 2.4 in 2..4 "Top thickness"
+  param lip_h: length = 5.8 in 5.8..6 "Lip depth"
+  param play: length = 0.2 in 0.1..0.5 "Gap around the lip"
+
+  let lip_t = play + 1.8
+
+  // A cap with the same outline as the box
+  sketch cap_plan on xy { outline = rect(base.length, base.width, corner: 5) }
+  cap = extrude(cap_plan, room + thick)
+
+  // The lip drops inside the walls all the way round, which locates the lid and closes the joint
+  sketch lip_plan on cap.bottom { outline = rect(2 * base.in_x - 2 * play, 2 * base.in_y - 2 * play, corner: 2.4) }
+  lip = extrude(lip_plan, lip_h)
+  lead_in = chamfer(edges(lip.end, lip.sides), 0.5)
+
+  // Hollow for the fuses. It narrows to the lip at 45 degrees, so it prints without supports
+  sketch taper_low on xy(0.4) { outline = rect(2 * base.in_x - 2 * lip_t, 2 * base.in_y - 2 * lip_t, corner: 1) }
+  throat = cut(taper_low, depth: lip_h + 1)
+  sketch taper_high on xy(2.4) { outline = rect(2 * base.in_x, 2 * base.in_y, corner: 2.6) }
+  taper = cut(loft: [taper_low, taper_high])
+  sketch hollow_plan on xy(room) { outline = rect(2 * base.in_x, 2 * base.in_y, corner: 2.6) }
+  hollow = cut(hollow_plan, depth: room - 2.4)
+
+  // why: a ridge on each long side snaps under the box's ledge. Both faces slope, so it clicks shut, prints without supports, and lets go when pried
+  let face_y = base.in_y - play
+  sketch ridge_plan on yz {
+    ridge = polygon([[face_y - 0.5, -2.2], [face_y, -2.2], [face_y + base.hook, -2.2 - base.hook], [face_y + base.hook, -2.5 - base.hook], [face_y, -2.5 - base.hook * 3.15], [face_y - 0.5, -2.5 - base.hook * 3.15]])
+  }
+  ridge = extrude(ridge_plan, base.hook_long, both: true)
+  other_ridge = spin(ridge, count: 2, about: z)
+
+  // The rim is beveled, since this face prints on the bed
+  bevel = chamfer(edges(cap.top, cap.sides), 1.2)
+
+  // why: reads upright from the side with the negative connector. The user's limit is 80 W in total, which a 10 A main fuse covers
+  sketch words on cap.top {
+    line_a = text("12 V DC", height: 7, font: bold, at: [0, 2], align: center)
+    line_b = text("MAX 10 A TOTAL", height: 5, font: bold, at: [0, -8.4], align: center)
+    outline = line_a + line_b
+  }
+  lettering = cut(words, depth: 0.6)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(cap.top, at: [0, 0])
+}

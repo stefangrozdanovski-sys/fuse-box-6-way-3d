@@ -1,0 +1,53 @@
+partdown 2
+assembly "6-way blade fuse box" {
+  use base = part("base.part")
+  use deck = part("deck.part")
+  use lid = part("lid.part")
+  use terminal = part("terminal.part", copies: 12)
+  use fuse = part("fuse.part", copies: 6)
+  use wago = part("wago.part")
+  use bracket = part("bracket.part")
+  use deck_screw = part("screw.part", copies: 2)
+  use wall_screw = part("screw.part", d: 4, long: 25, copies: 2)
+
+  // The deck stands on the middle wall and is held by two screws
+  joint deck_seat = fixed(base.deck_seat, deck.foot, same_way: true)
+  joint deck_screw_a = fixed(deck.screw_a, deck_screw[0].head, same_way: true)
+  joint deck_screw_b = fixed(deck.screw_b, deck_screw[1].head, same_way: true)
+
+  // The lid snaps on, and lifts straight off once a flat screwdriver has pried it up
+  joint lift = prismatic(base.rim, lid.seat, same_way: true, limit: 0..50, at: 0)
+
+  // Shared 12 V side at the back, outputs at the front. The terminals' flat backs all face the same way
+  joint in_1 = fixed(deck.way_1, terminal[0].top, same_way: true, offset_a: place(origin: [0, -4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint out_1 = fixed(deck.way_1, terminal[6].top, same_way: true, offset_a: place(origin: [0, 4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint in_2 = fixed(deck.way_2, terminal[1].top, same_way: true, offset_a: place(origin: [0, -4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint out_2 = fixed(deck.way_2, terminal[7].top, same_way: true, offset_a: place(origin: [0, 4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint in_3 = fixed(deck.way_3, terminal[2].top, same_way: true, offset_a: place(origin: [0, -4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint out_3 = fixed(deck.way_3, terminal[8].top, same_way: true, offset_a: place(origin: [0, 4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint in_4 = fixed(deck.way_4, terminal[3].top, same_way: true, offset_a: place(origin: [0, -4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint out_4 = fixed(deck.way_4, terminal[9].top, same_way: true, offset_a: place(origin: [0, 4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint in_5 = fixed(deck.way_5, terminal[4].top, same_way: true, offset_a: place(origin: [0, -4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint out_5 = fixed(deck.way_5, terminal[10].top, same_way: true, offset_a: place(origin: [0, 4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint in_6 = fixed(deck.way_6, terminal[5].top, same_way: true, offset_a: place(origin: [0, -4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+  joint out_6 = fixed(deck.way_6, terminal[11].top, same_way: true, offset_a: place(origin: [0, 4.67, -1.2], z: [0, 0, 1], x: [1, 0, 0]))
+
+  // One fuse is free to slide out, to show how they come out
+  joint fuse_1 = fixed(deck.way_1, fuse[0].foot, same_way: true)
+  joint fuse_2 = fixed(deck.way_2, fuse[1].foot, same_way: true)
+  joint fuse_out = prismatic(deck.way_3, fuse[2].foot, same_way: true, limit: 0..40, at: 0)
+  joint fuse_4 = fixed(deck.way_4, fuse[3].foot, same_way: true)
+  joint fuse_5 = fixed(deck.way_5, fuse[4].foot, same_way: true)
+  joint fuse_6 = fixed(deck.way_6, fuse[5].foot, same_way: true)
+
+  // The shared negative, in its tray outside the box
+  joint wago_in = prismatic(base.wago_seat, wago.back, same_way: true, limit: 0..30, at: 0)
+
+  // The bracket clicks on over the connector after wiring, and comes off by hand to open the levers
+  joint bracket_on = prismatic(base.bracket_seat, bracket.foot, same_way: true, limit: 0..30, at: 0)
+
+  joint wall_screw_a = fixed(base.mounts, wall_screw[0].head, same_way: true)
+  joint wall_screw_b = fixed(base.mounts_b, wall_screw[1].head, same_way: true)
+  fit deck_threads = threaded(deck_screw, base)
+  pose open = [lift: 50]
+}

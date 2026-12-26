@@ -1,0 +1,83 @@
+partdown 2
+part "Fuse deck" {
+  use base = part("base.part")
+  made by print(walls: 4, infill: 40)
+  or made by print, material "ABS"
+  or made by print, material "PLA", warning "PLA softens near 55 °C, so not for a vehicle or a warm place"
+  material "PETG"
+  color "#6b7682"
+
+  param slot_t: length = 1.4 in 1.1..2 "Fuse blade slot, thickness"
+  param slot_w: length = 6 in 5.6..6.6 "Fuse blade slot, width"
+  param play: length = 0.4 in 0.2..0.8 "Gap to the box walls"
+
+  // The two blades of a standard fuse are 9.35 apart, middle to middle
+  let leg = 4.67
+  let skin = 1.2
+  let top_z = base.deck_h
+  let side_y = leg + base.term_w / 2 + 1.8
+  let first = -2.5 * base.pitch
+  // A female terminal's blade lies near its flat back, so each pocket sits to one side of the blade
+  let back = 0.8
+  let pocket_x = base.term_t / 2 - back
+
+  // The deck covers all wiring, and only the fuses stand above it
+  sketch plate_plan on xy(top_z) { outline = rect(2 * base.in_x - 2 * play, 2 * base.in_y - 2 * play, corner: 2.4) }
+  plate = extrude(plate_plan, base.deck_plate, down: true)
+
+  // The block below it holds the twelve terminals
+  sketch block_plan on xy { outline = rect(5 * base.pitch + 7.4, 2 * side_y, center: [0.85, 0], corner: 1.5) }
+  block = extrude(block_plan, top_z - 1)
+
+  // why: each terminal is pushed in from below and stops at the thin skin on top, so pulling a fuse can't pull it out
+  sketch pocket_plan on xy {
+    pocket = rect(base.term_t + 0.3, base.term_w + 0.4, corner: 0.4)
+    outline = repeat(pocket, at: row(from: [first + pocket_x, leg], to: [pocket_x - first, leg], count: 6)) + repeat(pocket, at: row(from: [first + pocket_x, -leg], to: [pocket_x - first, -leg], count: 6))
+  }
+  pockets = cut(pocket_plan, depth: 2 * (top_z - skin), both: true)
+
+  // Slots for the fuse blades
+  sketch slot_plan on plate.start {
+    blade = rect(slot_t, slot_w)
+    outline = repeat(blade, at: row(from: [first, leg], to: [-first, leg], count: 6)) + repeat(blade, at: row(from: [first, -leg], to: [-first, -leg], count: 6))
+  }
+  slots = cut(slot_plan, depth: skin + 1)
+
+  // Beveled, so the blades find their way in
+  lead_in = chamfer(edges(plate.start, slots.walls), 0.4)
+
+  // Countersunk for the two deck screws
+  screw_holes = hole(plate.start, at: [[base.screw_x, 0], [-base.screw_x, 0]], d: 3.4, countersink_d: 6.4)
+
+  // Fuse numbers on the output side, and the shared input on the other. All read from the output side, like the numbers on the box
+  sketch words on plate.start {
+    n1 = text("6", height: 3.6, font: bold, at: [-first, -14.8], align: center)
+    n2 = text("5", height: 3.6, font: bold, at: [-first - 1 * base.pitch, -14.8], align: center)
+    n3 = text("4", height: 3.6, font: bold, at: [-first - 2 * base.pitch, -14.8], align: center)
+    n4 = text("3", height: 3.6, font: bold, at: [-first - 3 * base.pitch, -14.8], align: center)
+    n5 = text("2", height: 3.6, font: bold, at: [-first - 4 * base.pitch, -14.8], align: center)
+    n6 = text("1", height: 3.6, font: bold, at: [-first - 5 * base.pitch, -14.8], align: center)
+    feed = text("+12 V INPUT SIDE", height: 3.2, font: bold, at: [0, 11.2], align: center)
+    outline = turn(n1 + n2 + n3 + n4 + n5 + n6 + feed, 180 deg)
+  }
+  lettering = cut(words, depth: 0.5)
+
+  // why: seen from below while fitting terminals. A terminal the wrong way round misses the fuse blade
+  sketch hint_plan on plate.end {
+    hint = text("FLAT BACKS THIS WAY", height: 3, font: bold, at: [3, -14.9], align: center)
+    arrow = polygon([[-28, -13.4], [-24.5, -11.4], [-24.5, -15.4]])
+    outline = hint + arrow
+  }
+  hint = cut(hint_plan, depth: 0.4)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_a = place(origin: [base.screw_x, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_b = place(origin: [-base.screw_x, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame way_1 = place(origin: [first, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame way_2 = place(origin: [first + base.pitch, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame way_3 = place(origin: [first + 2 * base.pitch, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame way_4 = place(origin: [first + 3 * base.pitch, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame way_5 = place(origin: [first + 4 * base.pitch, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame way_6 = place(origin: [first + 5 * base.pitch, 0, top_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.start, at: [0, 0])
+}

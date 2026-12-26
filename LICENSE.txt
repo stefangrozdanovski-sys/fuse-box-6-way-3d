@@ -1,0 +1,7 @@
+6-way blade fuse box, 12 V DC
+Copyright (c) 2026 Stefan Grozdanowski
+
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Provided as is, without warranty of any kind.

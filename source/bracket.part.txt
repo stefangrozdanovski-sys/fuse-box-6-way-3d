@@ -1,0 +1,36 @@
+partdown 2
+part "Wago bracket" {
+  use base = part("base.part")
+  made by print(walls: 4, infill: 60)
+  or made by print, material "ABS"
+  or made by print, material "PLA", warning "PLA softens near 55 °C, so not for a vehicle or a warm place"
+  material "PETG"
+  color "#e07a2f"
+
+  param strap: length = 2.6 in 2..4 "Bar thickness"
+  param leg_t: length = 1.6 in 1.2..2.2 "Leg thickness, for a stiffer or softer click"
+  param grip: length = 0.65 in 0.4..0.8 "How far each leg hooks under its ridge"
+  param gap: length = 0.2 in 0..0.6 "Gap above the closed levers"
+  param wide: length = 15.5 in 10..15.6 "Bracket width, along the wires"
+
+  let start = base.length / 2 + 2
+  let top = base.wall + base.wago_h
+  let bar_z = top + 2.9
+  let ridge_y = base.side_y + 0.9
+  let leg_y = ridge_y + 0.2
+  let nib_y = ridge_y - grip
+  let nib_z = base.wall + 0.65 + (0.65 - grip)
+
+  // One shape all the way through, so it prints lying on its side and the legs bend along their layers
+  sketch side_view on yz(start) {
+    bar = rect(2 * (leg_y + leg_t), strap, center: [0, bar_z + strap / 2])
+    pad = rect(2 * base.arm_y - 0.8, 3.4, center: [0, top + gap + 1.7])
+    leg_right = polygon([[leg_y, bar_z + 0.5], [leg_y, nib_z + leg_y - nib_y], [nib_y, nib_z], [nib_y, 2.2], [leg_y, 0.8], [leg_y + leg_t + 2, 0.8], [leg_y + leg_t + 2, 2.2], [leg_y + leg_t, 4.2], [leg_y + leg_t, bar_z + 0.5]])
+    leg_left = polygon([[-leg_y, bar_z + 0.5], [-leg_y, nib_z + leg_y - nib_y], [-nib_y, nib_z], [-nib_y, 2.2], [-leg_y, 0.8], [-leg_y - leg_t - 2, 0.8], [-leg_y - leg_t - 2, 2.2], [-leg_y - leg_t, 4.2], [-leg_y - leg_t, bar_z + 0.5]])
+    outline = bar + pad + leg_right + leg_left
+  }
+  body = extrude(side_view, wide)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.end, at: [0, 0])
+}

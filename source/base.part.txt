@@ -1,0 +1,196 @@
+partdown 2
+part "Box" {
+  made by print(walls: 4, infill: 40)
+  or made by print, material "ABS"
+  or made by print, material "PLA", warning "PLA softens near 55 °C, so not for a vehicle or a warm place"
+  material "PETG"
+  color "#c9ced3"
+
+  param length: length = 94 in 92..110 "Box length"
+  param width: length = 38 in 36..60 "Box width"
+  param wall: length = 2.4 in 2..4 "Walls and floor"
+  param pitch: length = 12 in 11.5..12.6 "Distance between fuses"
+  // rough: common sizes of a 6.3 mm female blade terminal, not measured on the user's own
+  param term_h: length = 8 in 6.5..10 "Terminal: length of the wide part"
+  param term_w: length = 7.6 in 7..7.8 "Terminal: width"
+  param term_t: length = 3.3 in 2.2..4.2 "Terminal: thickness"
+  param wire_space: length = 22 in 18..32 "Height for crimps and wires"
+  param wire_d: length = 3.5 in 2..4.5 "Output wire thickness, with insulation"
+  param feed_d: length = 4.5 in 3..7 "Input wire thickness, with insulation"
+  param mount_d: length = 4.5 in 3.5..5.5 "Mounting screw holes"
+  param pilot_d: length = 2.5 in 2.2..2.8 "Deck screw pilot holes"
+  param hook: length = 0.9 in 0.6..1.1 "Snap ridge, for a tighter or looser lid"
+
+  // The maker lists 29.9 x 18.6 x 8.3 mm, and an older sheet up to 30 x 18.8 x 8.6
+  param wago_w: length = 30 in 28..32 "Wago 221-415: width"
+  param wago_d: length = 18.8 in 17..21 "Wago 221-415: depth"
+  param wago_h: length = 8.6 in 7.5..10 "Wago 221-415: height"
+  param wago_play: length = 0.25 in 0.1..0.5 "Gap around the Wago"
+
+  let rib_z = wall + wire_space
+  let deck_h = term_h + 1.4
+  let deck_plate = 2.4
+  let deck_z = rib_z + deck_h
+  let rim_z = deck_z + 6.2
+  let in_x = length / 2 - wall
+  let in_y = width / 2 - wall
+  let hook_long = 30
+  let screw_x = in_x - 4.1
+  // why: far enough from the back ear that the input wire leaves its screw free for a screwdriver
+  let feed_x = 23
+  // why: as high as the wires can leave and still pass under the block that holds the terminals
+  let wire_z = rib_z - 0.4 - (wire_d + 0.7) / 2
+  let feed_z = wall + 3.6 + feed_d / 2
+  let ear = [-length / 2 - 7.5, 7 - width / 2]
+  // why: near the end, so a screwdriver comes straight down beside the input wire
+  let ear_back = [38, width / 2 + 7.5]
+  let shelf_z = deck_z - deck_plate - 0.2
+
+  // The box itself, solid at first
+  sketch body_plan on xy { outline = rect(length, width, corner: 5) }
+  body = extrude(body_plan, rim_z)
+
+  // Room inside
+  sketch room_plan on body.top { outline = rect(2 * in_x, 2 * in_y, corner: 2.6) }
+  room = cut(room_plan, depth: rim_z - wall)
+
+  // One ear at the left end and one beside the input, so each mounting screw stays outside the box and clear of the wires
+  sketch ear_plan on xy {
+    ear_a = slot(from: [4 - length / 2, ear[1]], to: ear, width: 14)
+    ear_b = slot(from: [ear_back[0], width / 2 - 4], to: ear_back, width: 14)
+    inside = rect(length - 2, width - 2, corner: 4)
+    outline = ear_a + ear_b - inside
+  }
+  ears = extrude(ear_plan, 4.5)
+  mount_holes = hole(xy(4.5), at: [ear, ear_back], d: mount_d, depth: 4.5, countersink_d: 2 * mount_d)
+
+  // why: the terminals' inner shoulders stand on this wall, so pushing a fuse in can't push them out. It also keeps the shared 12 V side apart from the outputs
+  sketch rib_plan on xy(1) { rib = rect(2 * in_x + 1, 4) }
+  middle_wall = extrude(rib_plan, rib_z - 1)
+
+  // Posts for the two deck screws, joined to the end walls
+  sketch post_plan on xy(1) {
+    post_a = rect(8.6, 8, center: [in_x - 3.8, 0])
+    post_b = rect(8.6, 8, center: [3.8 - in_x, 0])
+    outline = post_a + post_b
+  }
+  posts = extrude(post_plan, shelf_z - 1)
+
+  // Corner posts keep the deck level
+  sketch corner_plan on xy(1) {
+    pads = repeat(rect(5, 4), at: mirrored([[in_x - 1.8, in_y - 1.3]], across: both))
+    trim = rect(length - 2, width - 2, corner: 4)
+    outline = pads & trim
+  }
+  corner_posts = extrude(corner_plan, shelf_z - 1)
+
+  // why: blind holes, so plastic surrounds the deck screws
+  deck_holes = hole(xy(shelf_z), at: [[screw_x, 0], [-screw_x, 0]], d: pilot_d, depth: 12)
+
+  // Six outputs on the front, each opposite its own fuse
+  frame outputs = place(origin: [0, -width / 2, wire_z], z: [0, -1, 0], x: [1, 0, 0])
+  output_holes = hole(outputs, at: row(from: [-2.5 * pitch, 0], to: [2.5 * pitch, 0], count: 6), d: wire_d + 0.7, depth: wall + 1)
+
+  // The one 12 V input, on the shared side, at the back, round the corner from the negative so it never crosses its levers
+  frame feed = place(origin: [feed_x, width / 2, feed_z], z: [0, 1, 0], x: [-1, 0, 0])
+  feed_hole = hole(feed, at: [0, 0], d: feed_d + 0.7, depth: wall + 1)
+
+  // why: the lid's ridges rest in these grooves, behind a solid ledge. The long walls bow outward to let them by, since a wall bends along its printed layers
+  sketch snap_plan on yz {
+    groove = polygon([[in_y - 0.5, rim_z - 2.1], [in_y, rim_z - 2.1], [in_y + hook + 0.05, rim_z - 2.15 - hook], [in_y + hook + 0.05, rim_z - 2.8 - hook], [in_y, rim_z - 2.9 - hook * 3.15], [in_y - 0.5, rim_z - 2.9 - hook * 3.15]])
+  }
+  snap_groove = cut(snap_plan, depth: hook_long + 1, both: true)
+  snap_grooves = spin(snap_groove, count: 2, about: z)
+
+  // why: a blind notch at each end. A flat screwdriver twisted here lifts the lid, and nothing opens into the box
+  sketch pry_plan on yz(length / 2) { notch = rect(8, 1.6, center: [0, rim_z - 0.8]) }
+  pry_notch = cut(pry_plan, depth: 1.2)
+  pry_notches = spin(pry_notch, count: 2, about: z)
+
+  // Fuse numbers above the output wires, on the box, since the lid fits either way round
+  sketch number_plan on outputs {
+    n1 = text("6", height: 5, font: bold, at: [2.5 * pitch, 0], align: center)
+    n2 = text("5", height: 5, font: bold, at: [1.5 * pitch, 0], align: center)
+    n3 = text("4", height: 5, font: bold, at: [0.5 * pitch, 0], align: center)
+    n4 = text("3", height: 5, font: bold, at: [-0.5 * pitch, 0], align: center)
+    n5 = text("2", height: 5, font: bold, at: [-1.5 * pitch, 0], align: center)
+    n6 = text("1", height: 5, font: bold, at: [-2.5 * pitch, 0], align: center)
+    outline = move(n1 + n2 + n3 + n4 + n5 + n6, by: [0, 5.5])
+  }
+  numbers = cut(number_plan, depth: 0.5)
+
+  // Marks the shared input
+  sketch in_plan on feed { words = text("+ IN", height: 5, font: bold, at: [0, 6], align: center) }
+  in_mark = cut(in_plan, depth: 0.5)
+
+  // Tray for the negative connector, outside the right end so no +12 V part is near it. Its wires leave straight out
+  let arm_y = wago_w / 2 + wago_play
+  let arm_t = 2.4
+  let tray_y = arm_y + arm_t
+  let wago_back = length / 2 + 4
+  let wago_front = wago_back + wago_d + 2 * wago_play
+  let floor_x = length / 2 - 1
+  sketch tray_plan on xy {
+    floor = rect(wago_front + 1 - floor_x, 2 * arm_y - 1.6, center: [(wago_front + 1 + floor_x) / 2, 0])
+    front = rect(5, 2 * tray_y, center: [wago_front + 2.5, 0], corner: 1)
+    outline = floor + front
+  }
+  tray = extrude(tray_plan, wall)
+
+  // why: the front corners stop the connector when a wire is pulled, at the height of the wires, and leave the entries open
+  sketch stop_plan on xy {
+    right = rect(5, arm_t + 1.25, center: [wago_front + 2.5, tray_y - (arm_t + 1.25) / 2], corner: 0.8)
+    left = rect(5, arm_t + 1.25, center: [wago_front + 2.5, (arm_t + 1.25) / 2 - tray_y], corner: 0.8)
+    outline = right + left
+  }
+  stops = extrude(stop_plan, wall + wago_h + 1.5)
+
+  // A low ridge behind it keeps 4 mm free, so the levers can swing up
+  sketch back_plan on xy { outline = rect(1.6, 20, center: [wago_back - 0.8, 0]) }
+  back_stop = extrude(back_plan, wall + 6)
+
+  // why: springy arms, joined only to the box, so they bend along their printed layers and not across them
+  let arm_from = length / 2 - 2
+  let arm_to = wago_front - 0.8
+  sketch arm_plan on xy {
+    arm_right = rect(arm_to - arm_from, arm_t, center: [(arm_to + arm_from) / 2, arm_y + arm_t / 2])
+    arm_left = rect(arm_to - arm_from, arm_t, center: [(arm_to + arm_from) / 2, -arm_y - arm_t / 2])
+    outline = arm_right + arm_left
+  }
+  arms = extrude(arm_plan, wall + wago_h + 2.6)
+
+  // A small hook on each arm clicks over the connector's edge
+  let hook_z = wall + wago_h + 0.2
+  sketch hook_plan on yz(arm_to) {
+    nib_right = polygon([[arm_y + 0.5, hook_z], [arm_y - 0.9, hook_z], [arm_y - 0.9, hook_z + 0.5], [arm_y + 0.5, hook_z + 2.2]])
+    nib_left = polygon([[-arm_y - 0.5, hook_z], [0.9 - arm_y, hook_z], [0.9 - arm_y, hook_z + 0.5], [-arm_y - 0.5, hook_z + 2.2]])
+    outline = nib_right + nib_left
+  }
+  hooks = extrude(hook_plan, 4, down: true)
+
+  // why: ridges on the outside of the arms, which the removable bracket clicks under. Sloped both ways, so they print without supports and it comes off by hand
+  let side_y = arm_y + arm_t
+  sketch ridge_plan on yz(length / 2 + 3) {
+    ridge_right = polygon([[side_y - 0.5, 2.5], [side_y + 0.9, 3.9], [side_y + 0.9, 4.3], [side_y, 6.5], [side_y - 0.5, 6.5]])
+    ridge_left = polygon([[0.5 - side_y, 2.5], [-side_y - 0.9, 3.9], [-side_y - 0.9, 4.3], [-side_y, 6.5], [0.5 - side_y, 6.5]])
+    outline = ridge_right + ridge_left
+  }
+  ridges = extrude(ridge_plan, 13.5)
+
+  // Marks the negative, above its connector
+  sketch neg_plan on yz(length / 2) {
+    bar = rect(5, 1.3, center: [-9, 29.9])
+    words = text("NEG", height: 5, font: bold, at: [4, 27.4], align: center)
+    outline = bar + words
+  }
+  neg_mark = cut(neg_plan, depth: 0.6)
+
+  frame wago_seat = place(origin: [wago_back + wago_play, 0, wall], z: [0, 0, 1], x: [0, 1, 0])
+  frame bracket_seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame rim = place(origin: [0, 0, rim_z], z: [0, 0, 1], x: [1, 0, 0])
+  // why: the deck is turned half round, so its numbered side faces the outputs
+  frame deck_seat = place(origin: [0, 0, rib_z], z: [0, 0, 1], x: [-1, 0, 0])
+  frame mounts = place(origin: [ear[0], ear[1], 4.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame mounts_b = place(origin: [ear_back[0], ear_back[1], 4.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.bottom, at: [0, 0])
+}
